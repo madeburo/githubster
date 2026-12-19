@@ -1,4 +1,4 @@
-import { Caveat, Google_Sans_Flex, Manrope } from "next/font/google";
+import { Onest } from "next/font/google";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { JsonLd } from "@/components/json-ld";
 import { KofiWidget } from "@/components/kofi-widget";
@@ -6,25 +6,11 @@ import { PwaRegistration } from "@/components/pwa-registration";
 import type { Locale } from "@/lib/i18n";
 import "./globals.css";
 
-const manrope = Manrope({
+const onest = Onest({
   subsets: ["latin", "cyrillic"],
-  variable: "--font-manrope",
-  display: "swap",
-});
-
-const googleSansFlex = Google_Sans_Flex({
-  subsets: ["latin"],
-  variable: "--font-google-sans-flex",
+  variable: "--font-onest",
   display: "swap",
   adjustFontFallback: false,
-});
-
-// Handwritten accent for the decorative desktop notes only, so it is not preloaded.
-const caveat = Caveat({
-  subsets: ["latin"],
-  variable: "--font-caveat",
-  display: "swap",
-  preload: false,
 });
 
 /** The `<html>` document shared by the English and localized root layouts. */
@@ -42,7 +28,7 @@ export function RootDocument({
       lang={lang}
       dir={dir}
       data-scroll-behavior="smooth"
-      className={`${manrope.variable} ${googleSansFlex.variable} ${caveat.variable}`}
+      className={onest.variable}
       suppressHydrationWarning
     >
       <head>

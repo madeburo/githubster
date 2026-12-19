@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useRef, useEffect, useId } from "react";
-import { GlobeIcon } from "@/components/icons";
 import { useLocale } from "@/lib/locale-context";
 import { cx, focusRing, pillClass } from "@/lib/ui";
 import { locales, localeNames, type Locale } from "@/lib/i18n";
@@ -63,7 +62,6 @@ export function LanguageSelector() {
         aria-label={label}
         className={pillClass}
       >
-        <GlobeIcon size={15} />
         {locale.toUpperCase()}
       </button>
 

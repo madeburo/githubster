@@ -1,174 +1,232 @@
-"use client";
-
-import { useId } from "react";
-import { GitHubIcon, ArrowRightIcon } from "@/components/icons";
-import type { FollowData } from "@/lib/github";
+import Image from "next/image";
+import type { CSSProperties, ReactNode } from "react";
+import { ChevronIcon } from "@/components/icons";
 import { useLocale } from "@/lib/locale-context";
+import { orbitSample, relationships } from "@/lib/network-views";
 import { workspaceCopy } from "@/lib/workspace-content";
-import { cx, focusRing } from "@/lib/ui";
-import type { ExplorerView } from "./network-results";
+import {
+  Portrait,
+  ProfileIdentity,
+  RelationIcon,
+  Totals,
+  type NetworkProps,
+} from "./network-profile";
 
-type MapView = "mutuals" | "notFollowingBack" | "unfollowers";
+// Coordinates relative to the illustrated rings, clockwise from the upper left.
+const positions = [
+  [22, 18, 11],
+  [67, 13, 9.6],
+  [87, 43, 12.2],
+  [78, 78, 9.6],
+  [38, 82, 11.3],
+  [11, 62, 9.3],
+];
 
-const positions: Record<MapView, readonly (readonly [number, number])[]> = {
-  mutuals: [
-    [338, 46],
-    [392, 126],
-    [326, 201],
-    [259, 25],
-  ],
-  notFollowingBack: [
-    [124, 42],
-    [67, 123],
-    [128, 207],
-    [30, 65],
-  ],
-  unfollowers: [
-    [423, 43],
-    [457, 190],
-    [233, 232],
-    [420, 229],
-  ],
-};
-
-/** A small, deterministic sample of direct relationships; no connections between other users are inferred. */
-export function NetworkMap({
-  data,
-  username,
-  onSelect,
-}: {
-  data: FollowData;
-  username: string;
-  onSelect: (view: ExplorerView) => void;
-}) {
-  const { t, locale } = useLocale();
-  const copy = workspaceCopy[locale];
-  const patternId = useId();
-  const groups: { key: MapView; label: string; tone: string }[] = [
-    { key: "mutuals", label: t.tabs.mutuals, tone: "map-mutual" },
-    {
-      key: "notFollowingBack",
-      label: t.tabs.notFollowingBack,
-      tone: "map-follower",
-    },
-    { key: "unfollowers", label: t.tabs.unfollowers, tone: "map-following" },
-  ];
-
+function Orbit({ network }: { network: NetworkProps | null }) {
+  const { locale, t } = useLocale();
+  const people = network ? orbitSample(network.data) : [];
   return (
-    <section className="network-map" aria-label={copy.map}>
-      <div className="network-map-heading">
-        <h3>{copy.map}</h3>
-        <span aria-hidden="true" className="network-map-coordinate">
-          [ x, y ]
-        </span>
-      </div>
-      <p className="network-map-hint">{copy.mapHint}</p>
-      <div className="network-map-canvas" dir="ltr" aria-hidden="true">
-        <svg viewBox="0 0 500 260" fill="none" className="network-map-lines">
-          <defs>
-            <pattern
-              id={patternId}
-              width="22"
-              height="22"
-              patternUnits="userSpaceOnUse"
-            >
-              <circle
-                cx="1"
-                cy="1"
-                r="0.75"
-                fill="currentColor"
-                opacity="0.2"
-              />
-            </pattern>
-          </defs>
-          <rect width="500" height="260" fill={`url(#${patternId})`} />
-          <circle
-            cx="246"
-            cy="126"
-            r="91"
-            stroke="currentColor"
-            opacity="0.08"
-            strokeDasharray="3 6"
-          />
-          <circle
-            cx="246"
-            cy="126"
-            r="57"
-            stroke="currentColor"
-            opacity="0.08"
-          />
-          <path
-            d="M246 1v13M246 246v13M5 126h18M475 126h18"
-            stroke="currentColor"
-            opacity="0.3"
-          />
-          {groups.flatMap(({ key, tone }) =>
-            data[key].slice(0, 4).map((person, i) => {
-              const [x, y] = positions[key][i];
-              return (
-                <g key={`${key}-${person.login}`} className={tone}>
-                  <path
-                    d={`M246 126 Q${(246 + x) / 2} ${126 + (y - 126) * 0.2} ${x} ${y}`}
-                    stroke="currentColor"
-                    opacity={key === "mutuals" ? "0.65" : "0.35"}
-                    strokeDasharray={key === "unfollowers" ? "4 5" : undefined}
-                  />
-                  <circle
-                    cx={x}
-                    cy={y}
-                    r={key === "mutuals" ? "18" : "14"}
-                    fill="var(--map-node)"
-                    stroke="currentColor"
-                    strokeOpacity="0.65"
-                  />
-                  <text
-                    x={x}
-                    y={y + 4}
-                    textAnchor="middle"
-                    fill="currentColor"
-                    className="network-map-initial"
-                  >
-                    {person.login.slice(0, 2).toUpperCase()}
-                  </text>
-                  {i < 2 && (
-                    <text
-                      x={x}
-                      y={y + 34}
-                      textAnchor="middle"
-                      fill="var(--map-label)"
-                      className="network-map-login"
-                    >
-                      {person.login}
-                    </text>
-                  )}
-                </g>
-              );
-            }),
-          )}
+    <div className="space">
+      <div
+        className="orbit"
+        role="group"
+        aria-label={workspaceCopy[locale].map}
+        aria-hidden={!network}
+      >
+        <svg
+          aria-hidden="true"
+          className="wires"
+          viewBox="0 0 500 375"
+          preserveAspectRatio="none"
+        >
+          <g transform="translate(250 180)">
+            <ellipse rx="204" ry="110" transform="rotate(-23)" />
+            <ellipse
+              className="loop2"
+              rx="200"
+              ry="104"
+              transform="rotate(22)"
+            />
+            <ellipse
+              className="loop3"
+              rx="157"
+              ry="114"
+              transform="rotate(-57)"
+            />
+          </g>
+          <circle className="sat" cx="416" cy="76" r="4" />
+          <circle className="sat" cx="142" cy="289" r="4" />
+          <circle className="sat" cx="75" cy="165" r="3.5" />
+          <circle fill="#f69471" cx="320" cy="275" r="5" />
+          <circle fill="#3ac8a3" cx="202" cy="78" r="4" />
         </svg>
-        <div className="network-map-center">
-          <GitHubIcon size={31} />
+        <div className="hero-cat">
+          {network ? (
+            <Image
+              src={network.avatarUrl}
+              className="orbit-owner"
+              width={180}
+              height={180}
+              unoptimized
+              alt={"@" + network.username}
+            />
+          ) : (
+            <Image
+              src="/orbit/mascot.svg"
+              className="mascot"
+              width={204}
+              height={204}
+              unoptimized
+              loading="eager"
+              alt=""
+            />
+          )}
         </div>
-        <span className="network-map-username">@{username}</span>
+        {!network &&
+          positions.map(([x, y, size], index) => {
+            const relation = (
+              ["mutuals", "notFollowingBack", "unfollowers"] as const
+            )[index % 3];
+            return (
+              <span
+                key={x}
+                className="orb-person illustration"
+                data-relation={relation}
+                style={
+                  {
+                    "--x": x + "%",
+                    "--y": y + "%",
+                    "--size": size + "%",
+                  } as CSSProperties
+                }
+              >
+                <span
+                  className="portrait pixel-face"
+                  style={{ backgroundPosition: index * 20 + "% 50%" }}
+                />
+                <span className="orbit-key">
+                  <RelationIcon type={relation} />
+                </span>
+              </span>
+            );
+          })}
+        {network &&
+          people.map((person, index) => {
+            const [x, y, size] =
+              positions[Math.floor((index * positions.length) / people.length)];
+            const { user, relationship } = person;
+            return (
+              <button
+                key={user.id}
+                type="button"
+                className="orb-person"
+                aria-haspopup="dialog"
+                data-relation={relationship}
+                data-side={x < 16 ? "left" : x > 82 ? "right" : undefined}
+                style={
+                  {
+                    "--x": x + "%",
+                    "--y": y + "%",
+                    "--size": size + "%",
+                  } as CSSProperties
+                }
+                aria-label={"@" + user.login + " · " + t.tabs[relationship]}
+                onClick={() => network.onSelect(person)}
+              >
+                <Portrait user={user} />
+                <span className="orbit-key">
+                  <RelationIcon type={relationship} />
+                </span>
+                <small dir="ltr">@{user.login}</small>
+              </button>
+            );
+          })}
       </div>
-      <div className="network-map-legend">
-        {groups.map(({ key, label, tone }) => (
+    </div>
+  );
+}
+
+function Legend() {
+  const { t, locale } = useLocale();
+  return (
+    <ul className="board legend">
+      {relationships.map((type) => (
+        <li key={type} data-relation={type}>
+          <span className="legend-icon">
+            <RelationIcon type={type} />
+          </span>
+          <div>
+            <h2>{t.tabs[type]}</h2>
+            <p>{workspaceCopy[locale].hints[type]}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Overview({ username, data, avatarUrl, onView }: NetworkProps) {
+  const { t, locale } = useLocale();
+  return (
+    <section className="board" aria-label={"@" + username}>
+      <div className="profileline">
+        <ProfileIdentity username={username} avatarUrl={avatarUrl} />
+        <Totals data={data} onView={onView} />
+      </div>
+      <div className="rel-grid">
+        {relationships.map((type) => (
           <button
-            key={key}
+            key={type}
             type="button"
-            onClick={() => onSelect(key)}
-            title={label}
-            className={cx("network-map-legend-item", tone, focusRing)}
+            data-relation={type}
+            onClick={() => onView(type)}
           >
-            <span className="network-map-dot" aria-hidden="true" />
-            <span className="min-w-0 flex-1 truncate text-start">{label}</span>
-            <span className="font-mono tabular-nums">
-              {data[key].length.toLocaleString(locale)}
+            <span className="rel-name">
+              <RelationIcon type={type} />
+              {t.tabs[type]}
             </span>
-            <ArrowRightIcon size={13} className="opacity-40 rtl:rotate-180" />
+            <span className="row">
+              <b>{data[type].length.toLocaleString(locale)}</b>
+              <span className="pile">
+                {data[type].slice(0, 3).map((user) => (
+                  <Portrait key={user.id} user={user} />
+                ))}
+              </span>
+              <span className="go">
+                <ChevronIcon size={18} className="rtl:rotate-180" />
+              </span>
+            </span>
           </button>
         ))}
       </div>
     </section>
+  );
+}
+
+export function NetworkMap({
+  children,
+  network,
+}: {
+  children: ReactNode;
+  network: NetworkProps | null;
+}) {
+  const { t } = useLocale();
+  const [before, after] = t.hero.title.split("GitHub");
+  return (
+    <div className="home">
+      <div className="scene">
+        <div className="intro">
+          <h1>
+            {before}
+            <strong>GitHub</strong>
+            {after}
+          </h1>
+          <p>{t.hero.description}</p>
+          {children}
+        </div>
+        <Orbit network={network} />
+      </div>
+      {network ? <Overview {...network} /> : <Legend />}
+    </div>
   );
 }

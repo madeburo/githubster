@@ -10,13 +10,14 @@ import {
   type Ref,
 } from "react";
 import {
+  AtIcon,
   ArrowRightIcon,
   LockIcon,
   SpinnerIcon,
 } from "@/components/icons";
 import type { Locale } from "@/lib/i18n";
 import { useLocale } from "@/lib/locale-context";
-import { cx, focusRing } from "@/lib/ui";
+import { workspaceCopy } from "@/lib/workspace-content";
 
 const searchShortcut: Record<Locale, { before: string; after: string }> = {
   ru: { before: "Нажмите ", after: ", чтобы перейти к поиску" },
@@ -44,7 +45,6 @@ const searchShortcut: Record<Locale, { before: string; after: string }> = {
 };
 
 export type SearchPanelHandle = {
-  focusUsername: () => void;
   /** Reveals the optional token field and focuses it (used by the rate-limit error). */
   openToken: () => void;
 };
@@ -53,6 +53,9 @@ interface SearchPanelProps {
   ref?: Ref<SearchPanelHandle>;
   onSearch: (username: string, token?: string) => void;
   isLoading: boolean;
+  token: string;
+  setToken: (value: string) => void;
+  compact: boolean;
   /** Username of the lookup on screen; the field follows it (shared `?user=` links, Home reset). */
   searchedUser?: string | null;
 }
@@ -61,11 +64,14 @@ export function SearchPanel({
   ref,
   onSearch,
   isLoading,
+  token,
+  setToken,
+  compact,
   searchedUser = null,
 }: SearchPanelProps) {
   const { t, locale } = useLocale();
-  const [username, setUsername] = useState("");
-  const [token, setToken] = useState("");
+  const [username, setUsername] = useState(searchedUser ?? "");
+  const copy = workspaceCopy[locale];
   const [showTokenField, setShowTokenField] = useState(false);
   const [tokenVisible, setTokenVisible] = useState(false);
   const [syncedUser, setSyncedUser] = useState(searchedUser);
@@ -80,7 +86,6 @@ export function SearchPanel({
   const shortcutHint = `${searchShortcut[locale].before}/${searchShortcut[locale].after}`;
 
   useImperativeHandle(ref, () => ({
-    focusUsername: () => usernameRef.current?.focus(),
     openToken: () => {
       setShowTokenField(true);
       // The field mounts on the next render.
@@ -91,7 +96,14 @@ export function SearchPanel({
   // Keyboard shortcut: "/" to focus search
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (
+        e.key !== "/" ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        document.querySelector("dialog[open]")
+      )
+        return;
       const target = e.target as HTMLElement;
       if (
         target.tagName === "INPUT" ||
@@ -112,12 +124,18 @@ export function SearchPanel({
     e.preventDefault();
     if (isLoading) return;
     // Native autofill does not always emit a change event before Enter.
-    const user = (usernameRef.current?.value ?? username).trim();
+    const user = (usernameRef.current?.value ?? username)
+      .trim()
+      .replace(/^@/, "");
     if (!user) {
       usernameRef.current?.focus();
       return;
     }
-    onSearch(user, (tokenRef.current?.value ?? token).trim() || undefined);
+    const activeToken = (tokenRef.current?.value ?? token).trim();
+    setToken(activeToken);
+    setShowTokenField(false);
+    setTokenVisible(false);
+    onSearch(user, activeToken || undefined);
   }
 
   function handleSearchKeyDown(e: ReactKeyboardEvent<HTMLInputElement>) {
@@ -129,16 +147,28 @@ export function SearchPanel({
   return (
     <form
       onSubmit={handleSubmit}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && showTokenField) {
+          e.preventDefault();
+          setShowTokenField(false);
+          setTokenVisible(false);
+          usernameRef.current?.focus();
+        }
+      }}
+      onBlur={(event) => {
+        if (compact && !event.currentTarget.contains(event.relatedTarget)) {
+          setShowTokenField(false);
+          setTokenVisible(false);
+        }
+      }}
       action={locale === "en" ? "/" : `/${locale}`}
       method="get"
-      className="workspace-search-form"
+      className="lookup"
       role="search"
       autoComplete="off"
     >
-      <div className="workspace-search-input">
-        <span aria-hidden="true" className="workspace-search-prompt">
-          @
-        </span>
+      <div className="field">
+        <AtIcon size={18} />
         <label htmlFor={inputId} className="sr-only">
           {t.search.placeholder}
         </label>
@@ -151,7 +181,8 @@ export function SearchPanel({
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           onKeyDown={handleSearchKeyDown}
-          className="min-w-0 flex-1 bg-transparent py-2.5 text-[15px] text-fg outline-none placeholder:text-fg-subtle"
+          title={shortcutHint}
+          required
           disabled={isLoading}
           autoComplete="off"
           autoCapitalize="none"
@@ -160,52 +191,77 @@ export function SearchPanel({
           enterKeyHint="search"
           aria-keyshortcuts="/"
         />
-        {!username && (
-          <kbd
-            title={shortcutHint}
-            className="hidden h-6 min-w-6 items-center justify-center rounded-md border border-line bg-canvas px-1.5 font-sans text-[11px] text-fg-subtle sm:inline-flex"
+        {compact && (
+          <button
+            type="button"
+            className="action round token-switch"
+            title={t.search.tokenToggle}
+            aria-label={
+              showTokenField ? t.search.tokenHide : t.search.tokenToggle
+            }
+            aria-expanded={showTokenField}
+            data-active={!!token}
+            onClick={() => {
+              setShowTokenField(!showTokenField);
+              setTokenVisible(false);
+            }}
           >
-            /
-          </kbd>
+            <LockIcon size={15} />
+          </button>
         )}
         <button
           type="submit"
           disabled={isLoading}
-          className={cx("workspace-search-submit", focusRing)}
+          className="action primary"
+          aria-label={isLoading ? t.search.loading : t.search.button}
         >
+          <span>{isLoading ? t.search.loading : t.search.button}</span>
           {isLoading ? (
-            <>
-              <SpinnerIcon size={16} className="animate-spin" />
-              {t.search.loading}
-            </>
+            <SpinnerIcon size={17} className="animate-spin" />
           ) : (
-            <>
-              {t.search.button}
-              <ArrowRightIcon size={17} className="rtl:rotate-180" />
-            </>
+            <ArrowRightIcon size={19} className="rtl:rotate-180" />
           )}
         </button>
       </div>
-
-      <div className="workspace-token-controls">
-        <button
-          type="button"
-          onClick={() => setShowTokenField(!showTokenField)}
-          aria-expanded={showTokenField}
-          aria-controls={tokenId}
-          className={cx(
-            "tap-target inline-flex cursor-pointer items-center gap-1.5 rounded text-xs text-fg-muted transition-colors hover:text-fg",
-            focusRing,
-          )}
-        >
-          <LockIcon size={13} />
-          {showTokenField ? t.search.tokenHide : t.search.tokenToggle}
-        </button>
+      <div className="token-controls">
+        {!compact && (
+          <div className="micro">
+            <LockIcon size={14} />
+            {copy.hint}
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
+              className="token-switch"
+              title={t.search.tokenToggle}
+              data-active={!!token}
+              aria-expanded={showTokenField}
+              aria-label={
+                showTokenField ? t.search.tokenHide : t.search.tokenToggle
+              }
+              onClick={() => {
+                setShowTokenField(!showTokenField);
+                setTokenVisible(false);
+              }}
+            >
+              {copy.token} {token ? "✓" : showTokenField ? "−" : "+"}
+            </button>
+          </div>
+        )}
         {showTokenField && (
-          <div id={tokenId} className="mt-2 space-y-2 animate-fade-in">
+          <div
+            id={tokenId}
+            className="token-box mt-2 space-y-2 animate-fade-in"
+          >
+            <label
+              htmlFor={tokenId + "-field"}
+              className="block text-xs text-fg-muted"
+            >
+              {t.search.tokenToggle}
+            </label>
             <div className="flex items-center overflow-hidden rounded-xl border border-line bg-card transition-[border-color,box-shadow] focus-within:border-brand/50 focus-within:ring-4 focus-within:ring-brand/15">
               <input
                 ref={tokenRef}
+                id={tokenId + "-field"}
                 type={tokenVisible ? "text" : "password"}
                 placeholder={t.search.tokenPlaceholder}
                 value={token}

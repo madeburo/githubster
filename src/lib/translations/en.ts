@@ -9,12 +9,12 @@ export const en = {
     button: "Back to home",
   },
   hero: {
-    title: "Explore your GitHub network",
+    title: "Your network on GitHub",
     description:
-      "Explore followers, mutuals, unfollowers and public profile insights. Your optional token stays in this tab.",
+      "See who follows you back, find mutuals and discover the people you’ve missed.",
   },
   search: {
-    placeholder: "Enter GitHub username",
+    placeholder: "GitHub username",
     button: "Explore",
     loading: "Loading...",
     tokenToggle: "Add token (optional, increases rate limit)",

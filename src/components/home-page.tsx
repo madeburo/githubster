@@ -1,46 +1,32 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { AppShell } from "@/components/desktop/app-shell";
-import {
-  ShortcutDock,
-  ShortcutRail,
-  type ShortcutItem,
-} from "@/components/desktop/desktop-shortcut";
-import { ExamplePreview } from "@/components/desktop/example-preview";
-import { ExplorerHero } from "@/components/desktop/explorer-hero";
-import { ExplorerWindow } from "@/components/desktop/explorer-window";
 import { AboutSection } from "@/components/desktop/feature-cards";
+import { NetworkMap } from "@/components/desktop/network-map";
 import {
-  NetworkResults,
-  type ExplorerView,
-} from "@/components/desktop/network-results";
+  PersonDialog,
+  type NetworkProps,
+} from "@/components/desktop/network-profile";
+import { NetworkResults } from "@/components/desktop/network-results";
 import {
   SearchPanel,
   type SearchPanelHandle,
 } from "@/components/desktop/search-panel";
 import { EmptyNetwork, SearchError } from "@/components/desktop/search-status";
-import {
-  AboutIcon,
-  CompareIcon,
-  FollowersIcon,
-  FollowingIcon,
-  HomeIcon,
-  GitHubIcon,
-  LockIcon,
-  InsightsIcon,
-  MutualsIcon,
-  NotFollowingBackIcon,
-} from "@/components/icons";
-import { SiteFooter } from "@/components/site-footer";
+import { GitHubIcon } from "@/components/icons";
+import { ProfileOverviewCard } from "@/components/profile-overview";
 import { ProjectSupport } from "@/components/project-support";
+import { RateLimit } from "@/components/rate-limit";
+import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { SupportHeart } from "@/components/support-heart";
 import { SkeletonLoader } from "@/components/skeleton-loader";
-import { explorerLabels } from "@/lib/explorer-content";
 import type { Locale } from "@/lib/i18n";
 import { LocaleProvider, useLocale } from "@/lib/locale-context";
-import { workspaceCopy } from "@/lib/workspace-content";
+import {
+  defaultView,
+  type Connection,
+  type ExplorerView,
+} from "@/lib/network-views";
 import { useNetworkSearch } from "@/lib/use-network-search";
 
 export function HomePage({ initialLocale }: { initialLocale: Locale }) {
@@ -51,16 +37,8 @@ export function HomePage({ initialLocale }: { initialLocale: Locale }) {
   );
 }
 
-function scrollBehavior(): ScrollBehavior {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ? "auto"
-    : "smooth";
-}
-
 function HomeContent() {
-  const { t, locale } = useLocale();
-  const labels = explorerLabels[locale];
-  const copy = workspaceCopy[locale];
+  const { t } = useLocale();
   const {
     data,
     profileOverview,
@@ -71,229 +49,133 @@ function HomeContent() {
     error,
     searchedUser,
     search,
-    retry,
     reset,
   } = useNetworkSearch();
-  const [view, setView] = useState<ExplorerView>("overview");
+  const [selected, setSelected] = useState<{
+    data: typeof data;
+    view: ExplorerView;
+  } | null>(null);
+  const [person, setPerson] = useState<Connection | null>(null);
+  const [token, setToken] = useState("");
   const searchRef = useRef<SearchPanelHandle>(null);
-  const prefix = locale === "en" ? "" : `/${locale}`;
-  const hasResults =
-    !!data && (data.followers.length > 0 || data.following.length > 0);
-  // Once a lookup is on screen the hero shrinks so results start above the fold.
-  const isExploring = isLoading || !!error || !!data;
-
-  /** With no lookup, navigation explores the clearly labelled sample instead. */
-  function openView(next: ExplorerView, targetId = "explorer-results") {
-    setView(next);
-    if (hasResults) {
-      document
-        .getElementById(targetId)
-        ?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
-    }
-  }
+  const view =
+    data && selected?.data === data ? selected.view : defaultView(data);
+  const map = view === "map" && !error && !isLoading;
 
   function goHome() {
+    setSelected(null);
+    setPerson(null);
+    setToken("");
     reset();
-    setView("overview");
-    window.scrollTo({ top: 0, behavior: scrollBehavior() });
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
 
-  const viewShortcuts: ShortcutItem[] = [
-    {
-      id: "home",
-      label: labels.home,
-      icon: HomeIcon,
-      href: prefix || "/",
-      onSelect: goHome,
-      active: view === "overview",
-    },
-    {
-      id: "followers",
-      label: t.tabs.followers,
-      icon: FollowersIcon,
-      onSelect: () => openView("followers"),
-      active: view === "followers",
-      count: data?.followers.length,
-    },
-    {
-      id: "following",
-      label: t.tabs.following,
-      icon: FollowingIcon,
-      onSelect: () => openView("following"),
-      active: view === "following",
-      count: data?.following.length,
-    },
-    {
-      id: "mutuals",
-      label: t.tabs.mutuals,
-      icon: MutualsIcon,
-      onSelect: () => openView("mutuals"),
-      active: view === "mutuals",
-      count: data?.mutuals.length,
-    },
-    {
-      id: "unfollowers",
-      label: t.tabs.unfollowers,
-      icon: NotFollowingBackIcon,
-      onSelect: () => openView("unfollowers"),
-      active: view === "unfollowers",
-      count: data?.unfollowers.length,
-    },
-    {
-      id: "notFollowingBack",
-      label: t.tabs.notFollowingBack,
-      icon: FollowersIcon,
-      onSelect: () => openView("notFollowingBack"),
-      active: view === "notFollowingBack",
-      count: data?.notFollowingBack.length,
-    },
-  ];
-
-  const resourceShortcuts: ShortcutItem[] = [
-    {
-      id: "compare",
-      label: labels.compare,
-      icon: CompareIcon,
-      href: `${prefix}/guides/github-followers-vs-following`,
-    },
-    {
-      id: "insights",
-      label: labels.insights,
-      icon: InsightsIcon,
-      onSelect: () => openView("overview", "insights"),
-    },
-    { id: "about", label: labels.about, icon: AboutIcon, href: "#about" },
-  ];
-  const supportShortcut: ShortcutItem = {
-    id: "support",
-    label: t.support.nav,
-    icon: SupportHeart,
-    href: "#support",
-  };
-
-  let explorerBody: React.ReactNode;
-  if (error) {
-    explorerBody = (
-      <SearchError
-        error={error}
-        isLoading={isLoading}
-        onRetry={retry}
-        onAddToken={() => searchRef.current?.openToken()}
-      />
-    );
-  } else if (isLoading) {
-    explorerBody = <SkeletonLoader progress={progress} />;
-  } else if (data && username && hasResults) {
-    explorerBody = (
-      <NetworkResults
-        data={data}
-        profileOverview={profileOverview}
-        username={username}
-        rateLimit={rateLimit}
-        view={view}
-        onViewChange={setView}
-      />
-    );
-  } else if (data) {
-    explorerBody = <EmptyNetwork />;
-  } else {
-    explorerBody = <ExamplePreview view={view} onViewChange={setView} />;
+  function lookup(user: string, activeToken?: string) {
+    setPerson(null);
+    setSelected(null);
+    void search(user, activeToken);
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
+
+  const network: NetworkProps | null =
+    data && username && profileOverview
+      ? {
+          username,
+          data,
+          avatarUrl: profileOverview.avatarUrl,
+          onSelect: setPerson,
+          onView: (next) => {
+            setSelected({ data, view: next });
+            if (map || next === "map")
+              window.scrollTo({ top: 0, behavior: "instant" });
+          },
+        }
+      : null;
+
+  const form = (
+    <SearchPanel
+      ref={searchRef}
+      compact={!map}
+      token={token}
+      setToken={setToken}
+      onSearch={lookup}
+      isLoading={isLoading}
+      searchedUser={searchedUser}
+    />
+  );
 
   return (
-    <AppShell
-      header={<SiteHeader onLogoClick={goHome} />}
-      footer={
-        <>
-          <ProjectSupport />
-          <AboutSection />
-          <SiteFooter showSupport={false} />
-        </>
-      }
-    >
-      <main className="workspace-main">
-        <ExplorerWindow title="Githubster Explorer">
-          <div className="workspace-frame">
-            <aside className="workspace-sidebar">
-              <div className="workspace-sidebar-heading">
-                <GitHubIcon size={22} />
-                <span>
-                  Githubster<small>{copy.workspace}</small>
-                </span>
-              </div>
-              <ShortcutRail items={viewShortcuts} label={labels.viewsNav} />
-              <ShortcutRail
-                items={[...resourceShortcuts, supportShortcut]}
-                label={labels.moreNav}
-                className="mt-8"
+    <div className="network-workspace">
+      <SiteHeader onLogoClick={goHome}>{!map && form}</SiteHeader>
+      <main className="workspace-main" aria-label="Githubster Explorer">
+        {map ? (
+          <NetworkMap network={network}>{form}</NetworkMap>
+        ) : view === "map" ||
+          !network ||
+          (!network.data.followers.length && !network.data.following.length) ? (
+          <div className="lookup-status" aria-live="polite">
+            <h1 className="sr-only">Githubster · {searchedUser}</h1>
+            {error ? (
+              <SearchError
+                error={error}
+                isLoading={isLoading}
+                onRetry={() =>
+                  searchedUser &&
+                  lookup(searchedUser, token.trim() || undefined)
+                }
+                onAddToken={() => searchRef.current?.openToken()}
               />
-              <div className="workspace-sidebar-footer">
-                <LockIcon size={17} />
-                <span>
-                  {t.seo.feature3Title}
-                  <small>{t.footer.openSource} GitHub</small>
-                </span>
-              </div>
-            </aside>
-            <div className="workspace-content">
-              <ShortcutDock
-                items={viewShortcuts}
-                label={labels.viewsNav}
-                className="workspace-mobile-nav"
-              />
-              <div
-                className={isExploring ? "workspace-live" : "workspace-welcome"}
-              >
-                <div className="workspace-search-area">
-                  <ExplorerHero compact={isExploring} />
-                  <SearchPanel
-                    ref={searchRef}
-                    onSearch={search}
-                    isLoading={isLoading}
-                    searchedUser={searchedUser}
-                  />
-                  {!isExploring && (
-                    <div className="workspace-trust">
-                      <span>
-                        <LockIcon size={13} />
-                        {t.seo.feature3Title}
-                      </span>
-                      <span>
-                        <GitHubIcon size={13} />
-                        {t.footer.openSource} GitHub
-                      </span>
-                    </div>
-                  )}
-                </div>
-                <div
-                  id="explorer-results"
-                  className="workspace-results scroll-mt-6"
-                >
-                  {explorerBody}
-                </div>
-              </div>
-            </div>
+            ) : isLoading ? (
+              <SkeletonLoader progress={progress} />
+            ) : (
+              <EmptyNetwork />
+            )}
           </div>
-        </ExplorerWindow>
-        <div className="workspace-bottom-line">
-          <span>
-            <span className="workspace-status-dot" />
-            {copy.ready}
-          </span>
-          <span className="workspace-credits" dir="ltr">
-            <span>GITHUBSTER / V.04</span>
-            <span aria-hidden="true">/</span>
+        ) : (
+          <NetworkResults view={view} {...network} />
+        )}
+        {network && profileOverview && (
+          <div className="insights" id="insights">
+            <ProfileOverviewCard
+              compact
+              overview={profileOverview}
+              username={network.username}
+              avatarUrl={network.avatarUrl}
+            />
+            {rateLimit && <RateLimit rateLimit={rateLimit} />}
+          </div>
+        )}
+        <div className="credits">
+          <span dir="ltr">
+            GITHUBSTER / V.04 /{" "}
             <a
               href="https://github.com/madeburo"
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-sm py-1 text-fg-muted transition-colors hover:text-fg hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               By MadeBuro
             </a>
           </span>
+          <a
+            href="https://github.com/madeburo/githubster"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <GitHubIcon size={14} />
+            {t.footer.openSource} GitHub
+          </a>
         </div>
+        {network && person && (
+          <PersonDialog
+            person={person}
+            onClose={() => setPerson(null)}
+            onExplore={(login) => lookup(login, token.trim() || undefined)}
+          />
+        )}
       </main>
-    </AppShell>
+      <ProjectSupport />
+      <AboutSection />
+      <SiteFooter showSupport={false} />
+    </div>
   );
 }

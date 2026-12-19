@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { Wordmark } from "@/components/wordmark";
 import Link from "next/link";
 import { ArrowRightIcon, GitHubIcon, LockIcon } from "@/components/icons";
 import { ProjectSupport } from "@/components/project-support";
@@ -31,20 +31,7 @@ export function SiteFooter({ showSupport = true }: { showSupport?: boolean }) {
                 aria-label="Githubster"
                 className={cx("inline-flex rounded-lg", focusRing)}
               >
-                <Image
-                  src="/logo.svg"
-                  alt=""
-                  width={425}
-                  height={54}
-                  className="h-7 w-auto dark:hidden"
-                />
-                <Image
-                  src="/githubster.svg"
-                  alt=""
-                  width={425}
-                  height={54}
-                  className="hidden h-7 w-auto dark:block"
-                />
+                <Wordmark />
               </Link>
               <p className="mt-4 max-w-sm text-sm leading-relaxed text-fg-muted">
                 {t.hero.title}

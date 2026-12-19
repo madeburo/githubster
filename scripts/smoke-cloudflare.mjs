@@ -86,6 +86,11 @@ await Promise.all(Array.from({ length: 6 }, async () => {
     const app = nodes.find((node) => node["@type"] === "WebApplication");
     assert.deepEqual(new Set(app.inLanguage), languages, `${path}: application languages incomplete`);
     const visible = page.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "");
+    if (route === "/") {
+      const main = visible.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1] ?? "";
+      assert(main.includes("/orbit/mascot.svg"), `${path}: missing orbit illustration`);
+      assert(!/avatars\.githubusercontent\.com|@[a-z\d-]+|[?&]user=/i.test(main), `${path}: unexpected sample profile`);
+    }
     for (const node of nodes.filter((node) => node["@type"] === "FAQPage")) {
       assert.equal(node.inLanguage, locale, `${path}: wrong FAQ language`);
       assert(node.mainEntity.length > 0, `${path}: empty FAQPage`);
@@ -114,7 +119,7 @@ for (const locale of ["ru", "id"]) {
   assert.equal(canonical(queryPage), `https://www.githubster.com/${locale}`, "Profile query must not create a second canonical page");
 }
 
-for (const path of ["/backgrounds/githubster-light-desk.avif", "/backgrounds/githubster-dark-desk.avif", "/manifest.json", "/sw.js", "/.well-known/security.txt"]) {
+for (const path of ["/orbit/mark.svg", "/orbit/mascot.svg", "/orbit/faces.svg", "/backgrounds/githubster-light-desk.avif", "/backgrounds/githubster-dark-desk.avif", "/manifest.json", "/sw.js", "/.well-known/security.txt"]) {
   await (await request(path)).body?.cancel();
 }
 assert.match(await (await request("/robots.txt")).text(), /https:\/\/www\.githubster\.com\/sitemap.xml/);

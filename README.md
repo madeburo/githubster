@@ -17,7 +17,8 @@ Githubster is a free, open-source tool that helps you understand your public Git
 - **Followers** — everyone who follows you
 - **Profile Overview** — top languages, total stars, repositories
 - Sort users by name (A→Z, Z→A)
-- Search and filter within each tab
+- Explore a network map or filter paginated lists by username
+- The homepage illustration uses anonymous pixel art. Profile lookups start with a search or a shared profile link.
 - Share profile link with one click
 - Keyboard shortcut (`/`) to focus search
 - Loading progress with skeleton animation
@@ -155,7 +156,6 @@ GitHub recommends fine-grained tokens, limited permissions, and expiration dates
 - [React 19](https://react.dev/) — UI library
 - [TypeScript 6](https://www.typescriptlang.org/) — type safety
 - [Tailwind CSS 4](https://tailwindcss.com/) — utility-first styling
-- [@tanstack/react-virtual](https://tanstack.com/virtual) — virtualized lists for large datasets
 - [GitHub REST API](https://docs.github.com/en/rest) — data source
 
 ## Security

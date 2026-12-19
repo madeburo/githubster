@@ -22,7 +22,6 @@
     "cf:smoke": "node --env-file-if-exists=.env.production.local scripts/smoke-cloudflare.mjs"
   },
   "dependencies": {
-    "@tanstack/react-virtual": "3.15.4",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"

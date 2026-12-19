@@ -1,220 +1,223 @@
-"use client";
-
 import Image from "next/image";
-import { ProfileOverviewCard } from "@/components/profile-overview";
-import { RateLimit } from "@/components/rate-limit";
-import { ShareButton } from "@/components/share-button";
-import { UserGrid } from "@/components/user-grid";
-import { explorerLabels, withUser } from "@/lib/explorer-content";
-import type {
-  FollowData,
-  GitHubUser,
-  ProfileOverview,
-  RateLimitInfo,
-} from "@/lib/github";
+import { useMemo, useRef, useState } from "react";
+import { ArrowRightIcon, ChevronIcon, SearchIcon } from "@/components/icons";
+import { SortSelector, type SortOption } from "@/components/sort-selector";
+import { explorerLabels } from "@/lib/explorer-content";
 import { useLocale } from "@/lib/locale-context";
-import { ExplorerTabs, tabId } from "./explorer-tabs";
-import { NetworkPanel, PublicProfileBadge } from "./network-panel";
-import { PeopleList, type Person } from "./people-list";
-import { StatsPreview } from "./stats-preview";
-import { NetworkMap } from "./network-map";
+import { connections, networkCounts, type ListView } from "@/lib/network-views";
+import { workspaceCopy } from "@/lib/workspace-content";
+import {
+  Portrait,
+  ProfileIdentity,
+  RelationIcon,
+  RelationTag,
+  Totals,
+  type NetworkProps,
+} from "./network-profile";
 
-export type ExplorerView =
-  | "overview"
-  | "followers"
-  | "following"
-  | "mutuals"
-  | "unfollowers"
-  | "notFollowingBack";
+const pageSize = 8;
+const filters = ["all", "unfollowers", "mutuals", "notFollowingBack"] as const;
+type ResultsProps = NetworkProps & { view: ListView };
 
-type ListView = Exclude<ExplorerView, "overview">;
-
-const OVERVIEW_LIST_SIZE = 5;
-
-interface NetworkResultsProps {
-  data: FollowData;
-  profileOverview: ProfileOverview | null;
-  username: string;
-  rateLimit: RateLimitInfo | null;
-  view: ExplorerView;
-  onViewChange: (view: ExplorerView) => void;
-}
-
-function toPeople(users: GitHubUser[]): Person[] {
-  return users
-    .slice(0, OVERVIEW_LIST_SIZE)
-    .map((user) => ({ login: user.login, avatarUrl: user.avatar_url }));
-}
-
-export function NetworkResults({
+function Directory({
   data,
-  profileOverview,
-  username,
-  rateLimit,
   view,
-  onViewChange,
-}: NetworkResultsProps) {
+  onSelect,
+  onView,
+}: Pick<ResultsProps, "data" | "view" | "onSelect" | "onView">) {
   const { t, locale } = useLocale();
-  const labels = explorerLabels[locale];
-  const format = (value: number) => value.toLocaleString(locale);
-  const openLabel = (login: string) => withUser(labels.openProfile, login);
-
-  const emptyMessages: Record<ListView, string> = {
-    followers: t.empty.followers,
-    following: t.empty.following,
-    mutuals: t.empty.mutuals,
-    unfollowers: t.empty.unfollowers,
-    notFollowingBack: t.empty.notFollowingBack,
-  };
-
-  const tabs: { id: ExplorerView; label: string; count?: number }[] = [
-    { id: "overview", label: labels.overview },
-    { id: "followers", label: t.tabs.followers, count: data.followers.length },
-    { id: "following", label: t.tabs.following, count: data.following.length },
-    { id: "mutuals", label: t.tabs.mutuals, count: data.mutuals.length },
-    {
-      id: "unfollowers",
-      label: t.tabs.unfollowers,
-      count: data.unfollowers.length,
-    },
-    {
-      id: "notFollowingBack",
-      label: t.tabs.notFollowingBack,
-      count: data.notFollowingBack.length,
-    },
-  ];
-
+  const copy = workspaceCopy[locale];
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<SortOption>("default");
+  const [page, setPage] = useState(0);
+  const heading = useRef<HTMLHeadingElement>(null);
+  function showPage(next: number) {
+    setPage(next);
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.scrollIntoView({ block: "nearest" });
+  }
+  const people = useMemo(() => connections(data, view), [data, view]);
+  const matches = useMemo(() => {
+    const term = query.trim().replace(/^@/, "").toLowerCase();
+    if (!term && sort === "default") return people;
+    const result = people.filter(({ user }) =>
+      user.login.toLowerCase().includes(term),
+    );
+    if (sort !== "default") {
+      const byLogin = new Intl.Collator("en", { sensitivity: "base" });
+      const order = sort === "name-asc" ? 1 : -1;
+      result.sort(
+        (a, b) => order * byLogin.compare(a.user.login, b.user.login),
+      );
+    }
+    return result;
+  }, [people, query, sort]);
+  const start = page * pageSize;
+  const end = Math.min(start + pageSize, matches.length);
+  const placeholder = t.grid.searchPlaceholder.replace(
+    "{count}",
+    people.length.toLocaleString(locale),
+  );
+  const title = view === "all" ? copy.all : t.tabs[view];
+  const hint =
+    view === "followers" || view === "following" ? null : copy.hints[view];
   return (
-    <div className="animate-slide-up">
-      <NetworkPanel
-        heading={
-          <>
-            {profileOverview?.avatarUrl && (
-              <Image
-                src={profileOverview.avatarUrl}
-                alt=""
-                width={32}
-                height={32}
-                className="size-8 rounded-full ring-2 ring-card"
-                unoptimized
-              />
-            )}
-            <h2 dir="ltr" className="min-w-0 truncate font-display text-lg font-semibold text-fg">
-              @{username}
-            </h2>
-            <PublicProfileBadge login={username} label={labels.publicProfile} />
-          </>
-        }
-        aside={<ShareButton username={username} />}
-      >
-        <div className="workspace-result-navigation">
-          <ExplorerTabs
-            idPrefix="results"
-            label={`@${username}`}
-            items={tabs}
-            active={view}
-            onChange={onViewChange}
+    <section className="directory" aria-labelledby="list-title">
+      <div className="list-head">
+        <h1
+          id="list-title"
+          aria-live="polite"
+          ref={heading}
+          tabIndex={-1}
+          className="outline-none scroll-mt-4"
+        >
+          {title}
+        </h1>
+        {hint && <p>{hint}</p>}
+        <div className="filterbar">
+          <label className="field">
+            <SearchIcon size={16} />
+            <input
+              type="search"
+              placeholder={placeholder}
+              aria-label={placeholder}
+              autoComplete="off"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setPage(0);
+              }}
+            />
+          </label>
+          <SortSelector
+            value={sort}
+            onChange={(value) => {
+              setSort(value);
+              setPage(0);
+            }}
           />
         </div>
-
-        <div
-          id="results-panel"
-          role="tabpanel"
-          aria-labelledby={tabId("results", view)}
-          className="mt-4"
-        >
-          {view === "overview" ? (
-            <div className="space-y-3">
-              <StatsPreview
-                onSelect={onViewChange}
-                stats={[
-                  {
-                    key: "followers",
-                    label: t.stats.followers,
-                    value: format(data.followers.length),
-                  },
-                  {
-                    key: "following",
-                    label: t.stats.following,
-                    value: format(data.following.length),
-                  },
-                  {
-                    key: "mutuals",
-                    label: t.stats.mutuals,
-                    value: format(data.mutuals.length),
-                  },
-                  {
-                    key: "unfollowers",
-                    label: t.tabs.unfollowers,
-                    value: format(data.unfollowers.length),
-                  },
-                ]}
-              />
-              {profileOverview && (
-                <div id="insights" className="scroll-mt-24">
-                  <ProfileOverviewCard
-                    overview={profileOverview}
-                    username={username}
-                    avatarUrl={profileOverview.avatarUrl}
-                    compact
-                  />
-                </div>
-              )}
-              <div className="workspace-network-detail">
-                <NetworkMap
-                  data={data}
-                  username={username}
-                  onSelect={onViewChange}
-                />
-                <div className="workspace-recent-people">
-                  <PeopleList
-                    title={t.tabs.followers}
-                    people={toPeople(data.followers)}
-                    openLabel={openLabel}
-                    viewAllLabel={labels.viewAll}
-                    onViewAll={() => onViewChange("followers")}
-                    emptyText={t.empty.followers}
-                  />
-                  <PeopleList
-                    title={withUser(labels.peopleFollows, username)}
-                    people={toPeople(data.following)}
-                    openLabel={openLabel}
-                    viewAllLabel={labels.viewAll}
-                    onViewAll={() => onViewChange("following")}
-                    emptyText={t.empty.following}
-                  />
-                </div>
-              </div>
-            </div>
-          ) : (
-            <UserGrid
-              users={data[view]}
-              emptyMessage={emptyMessages[view]}
-              emptyIcon={
-                <svg
-                  width="48"
-                  height="48"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  aria-hidden="true"
-                >
-                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                  <circle cx="9" cy="7" r="4" />
-                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                </svg>
-              }
-            />
-          )}
-        </div>
-        {rateLimit && (
-          <div className="workspace-rate-footer">
-            <RateLimit rateLimit={rateLimit} />
-          </div>
+      </div>
+      <ul className="roster">
+        {matches.slice(start, end).map((person) => {
+          const { user, relationship } = person;
+          return (
+            <li key={user.id}>
+              <button
+                type="button"
+                className="person"
+                onClick={() => onSelect(person)}
+                aria-haspopup="dialog"
+              >
+                <Portrait user={user} />
+                <span className="min-w-0">
+                  <span className="display" dir="ltr">
+                    @{user.login}
+                  </span>
+                </span>
+                <RelationTag type={relationship} />
+                <span className="go">
+                  <ChevronIcon size={17} className="rtl:rotate-180" />
+                </span>
+              </button>
+            </li>
+          );
+        })}
+        {!matches.length && (
+          <li className="empty" role="status">
+            {people.length || view === "all" ? copy.noMatches : t.empty[view]}
+            <button
+              type="button"
+              className="action view-all"
+              onClick={() => {
+                setQuery("");
+                setPage(0);
+                onView("all");
+              }}
+            >
+              {explorerLabels[locale].viewAll}
+            </button>
+          </li>
         )}
-      </NetworkPanel>
+      </ul>
+      <div className="paging">
+        <span aria-live="polite" dir="ltr">
+          {matches.length
+            ? (start + 1).toLocaleString(locale) +
+              "–" +
+              end.toLocaleString(locale) +
+              " / "
+            : ""}
+          {matches.length.toLocaleString(locale)}
+        </span>
+        <button
+          type="button"
+          className="action round"
+          aria-label={copy.previous}
+          disabled={!page}
+          onClick={() => showPage(page - 1)}
+        >
+          <ChevronIcon size={17} className="ltr:rotate-180" />
+        </button>
+        <button
+          type="button"
+          className="action round"
+          aria-label={copy.next}
+          disabled={end >= matches.length}
+          onClick={() => showPage(page + 1)}
+        >
+          <ChevronIcon size={17} className="rtl:rotate-180" />
+        </button>
+      </div>
+    </section>
+  );
+}
+
+export function NetworkResults(props: ResultsProps) {
+  const { view, data, username, avatarUrl, onView } = props;
+  const { t, locale } = useLocale();
+  const copy = workspaceCopy[locale];
+  const counts = networkCounts(data);
+
+  return (
+    <div className="results">
+      <aside className="profile-side">
+        <div className="profile-summary">
+          <ProfileIdentity username={username} avatarUrl={avatarUrl} />
+          <Totals data={data} view={view} onView={onView} />
+        </div>
+        <nav className="filters" aria-label={explorerLabels[locale].viewsNav}>
+          {filters.map((type) => (
+            <button
+              type="button"
+              key={type}
+              data-relation={type}
+              aria-pressed={view === type}
+              onClick={() => onView(type)}
+            >
+              <RelationIcon type={type} />
+              {type === "all" ? copy.all : t.tabs[type]}
+              <b>{counts[type].toLocaleString(locale)}</b>
+            </button>
+          ))}
+        </nav>
+        <button
+          type="button"
+          className="side-map"
+          onClick={() => onView("map")}
+        >
+          <b>{copy.map}</b>
+          <ArrowRightIcon size={19} className="rtl:rotate-180" />
+          <Image
+            alt=""
+            width={120}
+            height={120}
+            src="/orbit/mascot.svg"
+            unoptimized
+          />
+        </button>
+      </aside>
+      <Directory key={view} {...props} />
     </div>
   );
 }
