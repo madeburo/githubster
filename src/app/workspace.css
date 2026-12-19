@@ -16,6 +16,8 @@
   --radius: 21px;
   --pad: clamp(18px, 3.65vw, 52px);
   --site-max: 1376px;
+  --bar-gap: clamp(10px, 1.2vw, 16px);
+  scroll-padding-block-start: calc(var(--bar-gap) + 78px);
 }
 
 .site-content-width,
@@ -33,10 +35,24 @@
   line-height: 1.45;
 }
 .site-bar {
-  position: relative;
-  z-index: 5;
+  position: sticky;
+  top: var(--bar-gap);
+  z-index: 20;
+  width: calc(min(100%, var(--site-max)) - 2 * var(--pad));
+  margin: var(--bar-gap) auto 0;
+  border-radius: var(--radius);
+  border: 1px solid color-mix(in srgb, var(--line) 83%, transparent);
   background: var(--surface);
-  border-bottom: 1px solid var(--line);
+  box-shadow:
+    0 6px 24px var(--orbit-shadow),
+    inset 0 1px 0 light-dark(#ffffffb3, #ffffff08);
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .site-bar {
+    background: color-mix(in srgb, var(--surface) 68%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(145%);
+    backdrop-filter: blur(18px) saturate(145%);
+  }
 }
 .workspace-main {
   position: relative;
@@ -109,8 +125,8 @@
   gap: 12px;
 }
 .bar {
-  padding: 0 var(--pad);
-  min-height: 74px;
+  padding: 0 20px;
+  min-height: 64px;
   justify-content: space-between;
   gap: 24px;
 }
@@ -251,11 +267,6 @@
   display: flex;
   flex-direction: column;
   position: relative;
-  background: radial-gradient(
-    ellipse 43% 62% at 73% 39%,
-    var(--halo),
-    transparent 88%
-  );
 }
 .scene {
   flex: 1;
@@ -324,6 +335,11 @@
   isolation: isolate;
   display: grid;
   place-items: center;
+  background: radial-gradient(
+    ellipse closest-side,
+    var(--halo) 15%,
+    transparent
+  );
 }
 .space:before {
   content: "";
@@ -336,14 +352,14 @@
     transparent 1px
   );
   background-size: 19px 19px;
-  mask-image: radial-gradient(ellipse at 53% 50%, #000 30%, transparent 80%);
+  mask-image: radial-gradient(ellipse closest-side, #000 40%, transparent);
 }
 .orbit {
   width: 100%;
   height: clamp(360px, 37vw, 466px);
   min-height: 340px;
   position: relative;
-  container: orbit / inline-size;
+  container: orbit / size;
 }
 .wires {
   position: absolute;
@@ -395,6 +411,85 @@
   border-radius: 50%;
   isolation: isolate;
   z-index: 2;
+}
+.mascot-blink,
+.orbit-motion {
+  display: none;
+  position: absolute;
+}
+.mascot-blink {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.orbit-motion {
+  bottom: 12px;
+  inset-inline-end: var(--pad);
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  color: var(--muted-ink);
+}
+.orbit-motion:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (offset-path: ellipse(38% 36% at 50% 48%)) {
+    /* Leave room for the largest portrait and its badge above the antenna. */
+    .hero-cat:has(.mascot) {
+      max-width: 45cqh;
+    }
+    .orb-person.illustration {
+      /* The track matches the 190 × 135 radii in the 500 × 375 SVG. */
+      --lap: 54s;
+      top: 0;
+      left: 0;
+      translate: none;
+      offset-path: ellipse(38% 36% at 50% 48%);
+      offset-rotate: 0deg;
+      animation: orbit-lap var(--lap) linear infinite;
+      animation-delay: calc(var(--lap) * (-0.61 - var(--phase)));
+    }
+    .space[data-paused="true"] .illustration {
+      animation-play-state: paused;
+    }
+    .space[data-paused="false"] .mascot-blink {
+      display: block;
+      animation: mascot-blink 14s steps(3, end) infinite;
+    }
+    .orbit-motion {
+      display: grid;
+    }
+  }
+}
+@keyframes orbit-lap {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
+}
+@keyframes mascot-blink {
+  0%,
+  21%,
+  22.6%,
+  62%,
+  63.6%,
+  100% {
+    clip-path: inset(35% 0 65%);
+  }
+  21.5%,
+  22%,
+  62.5%,
+  63% {
+    clip-path: inset(35% 0 47%);
+  }
 }
 .portrait {
   position: relative;
@@ -866,7 +961,7 @@ button.orb-person:hover .portrait,
 }
 @media (max-width: 920px) {
   .bar {
-    min-height: 64px;
+    padding-inline: 14px;
     gap: 15px;
   }
   .bar .lookup {
@@ -940,11 +1035,14 @@ button.orb-person:hover .portrait,
     min-width: 18px;
     font-size: 11px;
   }
+  :root:has(.site-bar .lookup) {
+    scroll-padding-block-start: 136px;
+  }
   .bar:has(.lookup) {
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
     min-height: 0;
-    padding-block: 14px;
+    padding-block: 9px;
   }
   .bar .lookup {
     order: 3;
@@ -984,12 +1082,9 @@ button.orb-person:hover .portrait,
   }
 }
 @media (max-width: 660px) {
-  .home {
-    background: radial-gradient(
-      ellipse 65% 32% at 50% 47%,
-      var(--halo),
-      transparent 90%
-    );
+  .site-bar {
+    width: calc(100% - 20px);
+    border-radius: 17px;
   }
   .scene {
     grid-template-columns: 100%;
@@ -1020,8 +1115,8 @@ button.orb-person:hover .portrait,
   .orbit {
     width: 100%;
     max-width: 396px;
-    height: 270px;
-    min-height: 270px;
+    height: clamp(246px, 72vw, 284px);
+    min-height: 0;
   }
   .tools .quiet {
     padding: 0 6px;
@@ -1039,7 +1134,8 @@ button.orb-person:hover .portrait,
     height: 28px;
   }
   .bar {
-    min-height: 60px;
+    min-height: 54px;
+    padding-inline: 10px;
     gap: 6px;
   }
   .profileline {
@@ -1168,10 +1264,6 @@ button.orb-person:hover .portrait,
   .lookup .primary svg {
     display: none;
   }
-  .orbit {
-    height: 246px;
-    min-height: 246px;
-  }
   .profile-side {
     gap: 9px;
   }
@@ -1180,6 +1272,9 @@ button.orb-person:hover .portrait,
   }
 }
 @media (max-width: 355px) {
+  .site-bar {
+    width: calc(100% - 12px);
+  }
   .tools .star span {
     display: none;
   }
@@ -1208,9 +1303,6 @@ button.orb-person:hover .portrait,
     font-size: 16px;
   }
   @media (max-width: 390px) {
-    .bar {
-      padding-inline: 10px;
-    }
     .brand {
       font-size: 18px;
       gap: 4px;
@@ -1260,15 +1352,6 @@ button.orb-person:hover .portrait,
 :lang(ar) .intro h1 {
   line-height: 1.3;
   letter-spacing: normal;
-}
-@media (min-width: 661px) {
-  .home:dir(rtl) {
-    background: radial-gradient(
-      ellipse 47% 62% at 25% 39%,
-      var(--halo),
-      transparent 88%
-    );
-  }
 }
 .hero-cat .mascot {
   width: 100%;

@@ -1,5 +1,5 @@
 import Image from "next/image";
-import type { CSSProperties, ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { ChevronIcon } from "@/components/icons";
 import { useLocale } from "@/lib/locale-context";
 import { orbitSample, relationships } from "@/lib/network-views";
@@ -22,15 +22,45 @@ const positions = [
   [11, 62, 9.3],
 ];
 
+function Mascot() {
+  return (
+    <>
+      <Image
+        src="/orbit/mascot.svg"
+        className="mascot"
+        width={204}
+        height={204}
+        unoptimized
+        loading="eager"
+        alt=""
+      />
+      {/* Closed eyes on the same 48px grid as the pixel art. */}
+      <svg
+        className="mascot-blink"
+        viewBox="0 0 48 48"
+        shapeRendering="crispEdges"
+        aria-hidden="true"
+      >
+        <path fill="#fffdf6" d="M13 17h8v8h-8zM27 17h8v8h-8z" />
+        <path fill="#ff9f91" d="M12 23h3v1h-3zM33 23h3v1h-3z" />
+        <path fill="#15172a" d="M14 21h6v1h-6zM28 21h6v1h-6z" />
+      </svg>
+    </>
+  );
+}
+
 function Orbit({ network }: { network: NetworkProps | null }) {
   const { locale, t } = useLocale();
+  const [paused, setPaused] = useState(false);
+  const copy = workspaceCopy[locale];
+  const motionLabel = paused ? copy.resumeMotion : copy.pauseMotion;
   const people = network ? orbitSample(network.data) : [];
   return (
-    <div className="space">
+    <div className="space" data-paused={paused}>
       <div
         className="orbit"
         role="group"
-        aria-label={workspaceCopy[locale].map}
+        aria-label={copy.map}
         aria-hidden={!network}
       >
         <svg
@@ -47,12 +77,16 @@ function Orbit({ network }: { network: NetworkProps | null }) {
               ry="104"
               transform="rotate(22)"
             />
-            <ellipse
-              className="loop3"
-              rx="157"
-              ry="114"
-              transform="rotate(-57)"
-            />
+            {network ? (
+              <ellipse
+                className="loop3"
+                rx="157"
+                ry="114"
+                transform="rotate(-57)"
+              />
+            ) : (
+              <ellipse className="loop3" rx="190" ry="135" />
+            )}
           </g>
           <circle className="sat" cx="416" cy="76" r="4" />
           <circle className="sat" cx="142" cy="289" r="4" />
@@ -71,15 +105,7 @@ function Orbit({ network }: { network: NetworkProps | null }) {
               alt={"@" + network.username}
             />
           ) : (
-            <Image
-              src="/orbit/mascot.svg"
-              className="mascot"
-              width={204}
-              height={204}
-              unoptimized
-              loading="eager"
-              alt=""
-            />
+            <Mascot />
           )}
         </div>
         {!network &&
@@ -97,6 +123,7 @@ function Orbit({ network }: { network: NetworkProps | null }) {
                     "--x": x + "%",
                     "--y": y + "%",
                     "--size": size + "%",
+                    "--phase": index / positions.length,
                   } as CSSProperties
                 }
               >
@@ -142,6 +169,32 @@ function Orbit({ network }: { network: NetworkProps | null }) {
             );
           })}
       </div>
+      {!network && (
+        <button
+          type="button"
+          className="orbit-motion"
+          aria-label={motionLabel}
+          title={motionLabel}
+          onClick={() => setPaused((value) => !value)}
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 16 16"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            {paused ? (
+              <path d="M4 2.5v11l9-5.5z" />
+            ) : (
+              <>
+                <rect x="3.5" y="3" width="3" height="10" rx="1" />
+                <rect x="9.5" y="3" width="3" height="10" rx="1" />
+              </>
+            )}
+          </svg>
+        </button>
+      )}
     </div>
   );
 }

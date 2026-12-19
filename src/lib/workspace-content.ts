@@ -3,6 +3,8 @@ import type { Relationship } from "./network-views";
 
 type WorkspaceCopy = {
   map: string;
+  pauseMotion: string;
+  resumeMotion: string;
   all: string;
   hint: string;
   token: string;
@@ -17,6 +19,8 @@ type WorkspaceCopy = {
 export const workspaceCopy: Record<Locale, WorkspaceCopy> = {
   ru: {
     map: "Карта связей",
+    pauseMotion: "Приостановить анимацию",
+    resumeMotion: "Продолжить анимацию",
     all: "Все связи",
     hint: "Без входа в аккаунт",
     token: "Токен",
@@ -34,6 +38,8 @@ export const workspaceCopy: Record<Locale, WorkspaceCopy> = {
   },
   en: {
     map: "Network map",
+    pauseMotion: "Pause animation",
+    resumeMotion: "Resume animation",
     all: "All connections",
     hint: "No sign-in required",
     token: "Token",
@@ -51,6 +57,8 @@ export const workspaceCopy: Record<Locale, WorkspaceCopy> = {
   },
   id: {
     map: "Peta jaringan",
+    pauseMotion: "Jeda animasi",
+    resumeMotion: "Lanjutkan animasi",
     all: "Semua koneksi",
     hint: "Tanpa masuk",
     token: "Token",
@@ -68,6 +76,8 @@ export const workspaceCopy: Record<Locale, WorkspaceCopy> = {
   },
   zh: {
     map: "关系图",
+    pauseMotion: "暂停动画",
+    resumeMotion: "继续播放动画",
     all: "全部关系",
     hint: "无需登录",
     token: "令牌",
@@ -85,6 +95,8 @@ export const workspaceCopy: Record<Locale, WorkspaceCopy> = {
   },
   ja: {
     map: "ネットワークマップ",
+    pauseMotion: "アニメーションを一時停止",
+    resumeMotion: "アニメーションを再開",
     all: "すべてのつながり",
     hint: "ログイン不要",
     token: "トークン",
@@ -102,6 +114,8 @@ export const workspaceCopy: Record<Locale, WorkspaceCopy> = {
   },
   ko: {
     map: "네트워크 지도",
+    pauseMotion: "애니메이션 일시 정지",
+    resumeMotion: "애니메이션 다시 재생",
     all: "모든 연결",
     hint: "로그인 불필요",
     token: "토큰",
@@ -119,6 +133,8 @@ export const workspaceCopy: Record<Locale, WorkspaceCopy> = {
   },
   pt: {
     map: "Mapa da rede",
+    pauseMotion: "Pausar animação",
+    resumeMotion: "Retomar animação",
     all: "Todas as conexões",
     hint: "Sem login",
     token: "Token",
@@ -136,6 +152,8 @@ export const workspaceCopy: Record<Locale, WorkspaceCopy> = {
   },
   es: {
     map: "Mapa de la red",
+    pauseMotion: "Pausar animación",
+    resumeMotion: "Reanudar animación",
     all: "Todas las conexiones",
     hint: "Sin iniciar sesión",
     token: "Token",
@@ -153,6 +171,8 @@ export const workspaceCopy: Record<Locale, WorkspaceCopy> = {
   },
   de: {
     map: "Netzwerkkarte",
+    pauseMotion: "Animation pausieren",
+    resumeMotion: "Animation fortsetzen",
     all: "Alle Kontakte",
     hint: "Ohne Anmeldung",
     token: "Token",
@@ -170,6 +190,8 @@ export const workspaceCopy: Record<Locale, WorkspaceCopy> = {
   },
   fr: {
     map: "Carte du réseau",
+    pauseMotion: "Mettre l’animation en pause",
+    resumeMotion: "Reprendre l’animation",
     all: "Toutes les relations",
     hint: "Sans connexion",
     token: "Jeton",
@@ -187,6 +209,8 @@ export const workspaceCopy: Record<Locale, WorkspaceCopy> = {
   },
   it: {
     map: "Mappa della rete",
+    pauseMotion: "Metti in pausa l’animazione",
+    resumeMotion: "Riprendi l’animazione",
     all: "Tutti i contatti",
     hint: "Senza accesso",
     token: "Token",
@@ -204,6 +228,8 @@ export const workspaceCopy: Record<Locale, WorkspaceCopy> = {
   },
   uk: {
     map: "Карта зв’язків",
+    pauseMotion: "Призупинити анімацію",
+    resumeMotion: "Продовжити анімацію",
     all: "Усі зв’язки",
     hint: "Без входу в акаунт",
     token: "Токен",
@@ -221,6 +247,8 @@ export const workspaceCopy: Record<Locale, WorkspaceCopy> = {
   },
   he: {
     map: "מפת קשרים",
+    pauseMotion: "השהיית ההנפשה",
+    resumeMotion: "המשך ההנפשה",
     all: "כל הקשרים",
     hint: "ללא התחברות",
     token: "אסימון",
@@ -238,6 +266,8 @@ export const workspaceCopy: Record<Locale, WorkspaceCopy> = {
   },
   ar: {
     map: "خريطة العلاقات",
+    pauseMotion: "إيقاف الحركة مؤقتًا",
+    resumeMotion: "استئناف الحركة",
     all: "كل العلاقات",
     hint: "بدون تسجيل الدخول",
     token: "رمز الوصول",
@@ -255,6 +285,8 @@ export const workspaceCopy: Record<Locale, WorkspaceCopy> = {
   },
   tr: {
     map: "Bağlantı haritası",
+    pauseMotion: "Animasyonu duraklat",
+    resumeMotion: "Animasyonu sürdür",
     all: "Tüm bağlantılar",
     hint: "Giriş gerekmez",
     token: "Token",
@@ -272,6 +304,8 @@ export const workspaceCopy: Record<Locale, WorkspaceCopy> = {
   },
   pl: {
     map: "Mapa relacji",
+    pauseMotion: "Wstrzymaj animację",
+    resumeMotion: "Wznów animację",
     all: "Wszystkie kontakty",
     hint: "Bez logowania",
     token: "Token",
@@ -289,6 +323,8 @@ export const workspaceCopy: Record<Locale, WorkspaceCopy> = {
   },
   nl: {
     map: "Netwerkkaart",
+    pauseMotion: "Animatie pauzeren",
+    resumeMotion: "Animatie hervatten",
     all: "Alle connecties",
     hint: "Zonder inloggen",
     token: "Token",
@@ -306,6 +342,8 @@ export const workspaceCopy: Record<Locale, WorkspaceCopy> = {
   },
   da: {
     map: "Netværkskort",
+    pauseMotion: "Sæt animationen på pause",
+    resumeMotion: "Genoptag animationen",
     all: "Alle forbindelser",
     hint: "Uden login",
     token: "Token",
@@ -323,6 +361,8 @@ export const workspaceCopy: Record<Locale, WorkspaceCopy> = {
   },
   sv: {
     map: "Nätverkskarta",
+    pauseMotion: "Pausa animeringen",
+    resumeMotion: "Återuppta animeringen",
     all: "Alla kontakter",
     hint: "Utan inloggning",
     token: "Token",
@@ -340,6 +380,8 @@ export const workspaceCopy: Record<Locale, WorkspaceCopy> = {
   },
   no: {
     map: "Nettverkskart",
+    pauseMotion: "Sett animasjonen på pause",
+    resumeMotion: "Fortsett animasjonen",
     all: "Alle forbindelser",
     hint: "Uten innlogging",
     token: "Token",
@@ -357,6 +399,8 @@ export const workspaceCopy: Record<Locale, WorkspaceCopy> = {
   },
   cs: {
     map: "Mapa vztahů",
+    pauseMotion: "Pozastavit animaci",
+    resumeMotion: "Obnovit animaci",
     all: "Všechny kontakty",
     hint: "Bez přihlášení",
     token: "Token",
@@ -374,6 +418,8 @@ export const workspaceCopy: Record<Locale, WorkspaceCopy> = {
   },
   hu: {
     map: "Kapcsolati térkép",
+    pauseMotion: "Animáció szüneteltetése",
+    resumeMotion: "Animáció folytatása",
     all: "Összes kapcsolat",
     hint: "Belépés nélkül",
     token: "Token",
